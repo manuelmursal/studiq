@@ -4014,7 +4014,8 @@ async function stkSave(path){CHRXO='';drawMsgs(1);const{error}=await sb.from('st
 async function stkDel(path){const{error}=await sb.from('sticker_coll').delete().eq('image_path',path);if(error)return toast(sqlMsg(error));CHSTK=(CHSTK||[]).filter(s=>s.image_path!=path);stkDraw()}
 async function stkSend(path){if(!P.u)return;CHPN=0;chDraw();const{error}=await sb.from('messages').insert({recipient:P.u,body:'[sticker]',image_path:path});if(error)return toast('Der Sticker konnte nicht gesendet werden.');await loadMsgs()}
 /* Wer ist online */
-function onlineInit(){if(CHONC||!ME)return;try{CHONC=sb.channel('studiq-online',{config:{presence:{key:ME.id}}});CHONC.on('presence',{event:'sync'},()=>{CHON=CHONC.presenceState();const b=$('#onb');if(b)b.textContent=Object.keys(CHON).length;if(CHONP)onlDraw()}).subscribe(s=>{if(s=='SUBSCRIBED')CHONC.track({t:Date.now()})})}catch(e){console.error(e)}}
+let CHONU='';
+async function onlineInit(){if(!ME||CHONU==ME.id)return;CHONU=ME.id;try{const old=sb.getChannels().filter(c=>c.topic=='realtime:studiq-online');for(const o of old)await sb.removeChannel(o);const ch=sb.channel('studiq-online',{config:{presence:{key:ME.id}}});ch.on('presence',{event:'sync'},()=>{CHON=ch.presenceState();const b=$('#onb');if(b)b.textContent=Object.keys(CHON).length;if(CHONP)onlDraw()}).subscribe(st=>{if(st=='SUBSCRIBED')ch.track({t:Date.now()})});CHONC=ch}catch(e){console.error(e)}}
 const onlBtn=()=>`<button class="ib onbtn" aria-label="Wer ist online" onclick="onlTog()"><span class="ond"></span><span id="onb">${Math.max(1,Object.keys(CHON).length)}</span></button>`;
 function onlTog(){CHONP=!CHONP;onlDraw()}
 function onlDraw(){let p=$('#onp');if(!CHONP){if(p)p.remove();return}if(!p){p=document.createElement('div');p.id='onp';p.className='onp';document.body.appendChild(p)}
