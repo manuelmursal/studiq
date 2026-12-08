@@ -3804,13 +3804,19 @@ function kStart(tr){
 }
 function kSel(i,q){if(!q&&KT.state!='idle'&&KT.state!='done')return;KT.tr=i;if(q){KT.T=kT(i);k3Build();return}kGarUI()}
 async function kGo(){
- KT.room=KT.mode=='multi'?$('#kr').value.trim().toLowerCase():'';
- if(KT.mode=='multi'&&!KT.room)return toast('Gib einen Raumcode ein oder tippe auf Zufälliger Code.');
- await kNet();
- if(KT.ch&&!KT.sub){for(let i=0;i<25&&!KT.sub;i++)await new Promise(r=>setTimeout(r,100))}
- KT.rdy=1;
- if(KT.ch)KT.ch.send({type:'broadcast',event:'go',payload:{tr:KT.tr}});
- kStart(KT.tr);kFS(true)
+ if(KT.state!='idle'||KT.go)return;KT.go=1;
+ try{
+  KT.room=KT.mode=='multi'?$('#kr').value.trim().toLowerCase():'';
+  if(KT.mode=='multi'&&!KT.room)return toast('Gib einen Raumcode ein oder tippe auf Zufälliger Code.');
+  if(!KT.R){toast('3D wird geladen …');for(let i=0;i<200&&!KT.R;i++)await new Promise(r=>setTimeout(r,100));if(!KT.R)return toast('Das 3D-Spiel ist noch nicht bereit. Versuch es gleich noch einmal.')}
+  if(!$('#kc')||KT.state!='idle')return;
+  await kNet();
+  if(KT.ch&&!KT.sub){for(let i=0;i<25&&!KT.sub;i++)await new Promise(r=>setTimeout(r,100))}
+  if(!$('#kc')||KT.state!='idle')return;
+  KT.rdy=1;
+  if(KT.ch)KT.ch.send({type:'broadcast',event:'go',payload:{tr:KT.tr}});
+  kStart(KT.tr);kFS(true)
+ }finally{KT.go=0}
 }
 async function kNet(){
  const r=KT.room;if(r==KT.cn)return;const tk=KT.nt=(KT.nt||0)+1;
@@ -3820,7 +3826,7 @@ async function kNet(){
   .on('broadcast',{event:'p'},m=>{const q=m.payload;if(!q||q.id==ME.id)return;
    const o=KT.o[q.id]||(KT.o[q.id]={x:q.x,y:q.y,a:q.a,c:KPAL[[...q.id].reduce((a,c)=>a+c.charCodeAt(0),0)%5]});
    Object.assign(o,{tx:q.x,ty:q.y,ta:q.a,p:q.p,r:q.r,ci:q.ci,si:q.si,hi:q.hi,it:q.it,bo:q.bo,st:q.st,n:q.n,seen:performance.now()})})
-  .on('broadcast',{event:'go'},m=>{if(KTR[m.payload.tr])kStart(m.payload.tr)})
+  .on('broadcast',{event:'go'},m=>{const tr=m.payload&&m.payload.tr;if(!KTR[tr])return;let n=0;const g=()=>{if(KT.state!='idle'||!KT.c||++n>40)return;if(!KT.R)return setTimeout(g,400);kStart(tr)};g()})
   .on('broadcast',{event:'hit'},m=>{const p=m.payload;if(!p||p.from==ME.id||KT.state=='idle')return;if(p.to=='*'||p.to==ME.id)kHit(KT.ks[0],p.t==1?'bolt':'rocket')})
   .on('broadcast',{event:'pl'},m=>{const p=m.payload;if(p&&p.from!=ME.id&&KT.S&&KT.state!='idle')kPeel(p.x,p.y,null,p.id)})
   .on('broadcast',{event:'plx'},m=>{const p=m.payload;if(p&&p.from!=ME.id)kPeelDel(p.id)})
