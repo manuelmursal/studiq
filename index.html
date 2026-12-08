@@ -812,8 +812,9 @@ const ROLEN={admin:'Admin',moderator:'Moderator',schueler:'Schüler',gesperrt:'G
 const TY={book:{n:'Schulbücher',s:'Alle Schulbücher online',one:'Neues Buch'},stoff:{n:'Stoff',s:'Zusammenfassungen und Material',one:'Neuer Stoff'},notes:{n:'Mitschriften',s:'Arbeitsblätter, Tafelbilder und Notizen, nach Datum sortiert',one:'Neues Material'},all:{n:'Suche'}};
 
 /* ===== Version und Neuerungen: bei jedem Update VERSION erhöhen und oben einen Eintrag in CHANGELOG ergänzen ===== */
-const VERSION='2026-12-08.1';
+const VERSION='2026-12-08.2';
 const CHANGELOG=[
+ {v:'2026-12-08.2',t:'Banana-Us: Bots abschalten',items:['In der Lobby gibt es jetzt die Einstellung „Bots“. Auf AUS spielt ihr nur mit echten Personen. Dafür braucht ihr mindestens 3 Spieler.']},
  {v:'2026-12-08.1',t:'Banana-Us: Beitreten repariert, Einladung per Link',items:['Beitreten mit dem 4-stelligen Code funktioniert wieder. Vorher brach die Suche sofort mit „Lobby nicht gefunden“ ab.','Neu: Im Einladungsfenster (Plus-Knopf) kopierst du einen Link. Wer darauf tippt, landet direkt in deiner Lobby.','Einladungen im Chat enthalten jetzt diesen Link. Ein Tipp darauf genügt, auch wenn die Seite noch nicht offen war.']},
  {v:'2026-12-05.1',t:'Banana-Us: das große Update',items:['Das Spiel heißt jetzt Banana-Us und hat ein Raumschiff als Karte mit Reaktor, Triebwerken, Medizin, Schilden, Elektrik, Lager, Navigation und der Kantine mit dem großen roten Besprechungsknopf.','Neu: Intro mit Rakete und Rauch, eine Lobby im All mit Plattform, Freunde einladen über die Plus-Knöpfe, Emotes, Impostor-Anzahl einstellen und der große READY-Knopf. Wenn alle bereit sind, startet das Spiel mit Ladebild und Rollenanzeige.','Rollen: Crew (blau), Impostor (rot) und Mechaniker (grün). Impostor und Mechaniker können durch die Lüftung krabbeln.','Lebendigere Bananen: sie blinzeln, schauen umher und atmen. Fehlende Spieler werden mit Bots aufgefüllt.']},
  {v:'2026-12-04.1',t:'Neues Spiel: Bananen-Verdacht',items:['Ein Social-Deduction-Spiel auf einem Raumschiff, mit selbstgezeichneten Bananen (keine Emojis). Du bist Crew oder Impostor, erledigst Aufgaben, meldest Leichen und stimmst in der Besprechung ab.','Das ist eine erste Testversion mit fünf Bots. Du findest es unter Spiele.']},
@@ -2573,13 +2574,13 @@ function buClose(){const c=B.ch;B.ch=null;B.ok=0;if(c)try{sb.removeChannel(c)}ca
 function buOpen(){buClose();B.ok=0;try{B.ch=sb.channel('bus-'+B.code).on('broadcast',{event:'m'},m=>buRx(m.payload)).subscribe(s=>{if(s=='SUBSCRIBED'){B.ok=1;if(!B.host)buJoin()}})}catch(e){console.warn(e)}}
 function buJoin(){B.jt=buNow();buSend({t:'j',n:nm(ME.id)})}
 function buRx(p){if(!p||p.f==ME.id)return;const h=BUHD[p.t];if(h)h(p)}
-function buL(){if(!B.host||!B.L)return;buSend({t:'L',L:{ps:B.L.ps.map(p=>({id:p.id,n:p.n,r:p.r})),imp:B.L.imp,mech:B.L.mech}})}
-function buNewLobby(code){buClose();B.host=!code;B.code=code||buCode();B.joined=B.host;B.lt=buNow();B.jt0=buNow();B.L=B.host?{ps:[{id:ME.id,n:nm(ME.id),r:0,seen:buNow()}],imp:1,mech:1}:null;buOpen();buUI()}
+function buL(){if(!B.host||!B.L)return;buSend({t:'L',L:{ps:B.L.ps.map(p=>({id:p.id,n:p.n,r:p.r})),imp:B.L.imp,mech:B.L.mech,bots:B.L.bots}})}
+function buNewLobby(code){buClose();B.host=!code;B.code=code||buCode();B.joined=B.host;B.lt=buNow();B.jt0=buNow();B.L=B.host?{ps:[{id:ME.id,n:nm(ME.id),r:0,seen:buNow()}],imp:1,mech:1,bots:1}:null;buOpen();buUI()}
 const BUHD={
  j:p=>{if(!B.host||!B.L)return;if(B.st!='lobby'&&B.st!='intro'){buSend({t:'no',to:p.f});return}const L=B.L;let x=L.ps.find(q=>q.id==p.f);if(!x){if(L.ps.length>=8)return;L.ps.push({id:p.f,n:p.n||'Banane',r:0,seen:buNow()})}else{x.seen=buNow();x.n=p.n||x.n}buL()},
  h:p=>{if(!B.host||!B.L)return;const x=B.L.ps.find(q=>q.id==p.f);if(x)x.seen=buNow()},
  r:p=>{if(!B.host||!B.L)return;const x=B.L.ps.find(q=>q.id==p.f);if(x){x.r=p.r?1:0;buL();buCheckStart()}},
- c:p=>{if(!B.host||!B.L)return;B.L.imp=buC(p.imp|0,1,3);B.L.mech=p.mech?1:0;buL()},
+ c:p=>{if(!B.host||!B.L)return;B.L.imp=buC(p.imp|0,1,3);B.L.mech=p.mech?1:0;B.L.bots=p.bots?1:0;buL()},
  q:p=>{if(!B.host||!B.L)return;B.L.ps=B.L.ps.filter(q=>q.id!=p.f);buL()},
  L:p=>{if(B.host)return;B.L=p.L;B.lt=buNow();B.joined=p.L.ps.some(q=>q.id==ME.id);buUI()},
  no:p=>{if(p.to==ME.id)toast('Das Spiel läuft schon.')},
@@ -2589,7 +2590,7 @@ const BUHD={
  S:p=>buSnap(p),K:p=>buOnKill(p),M:p=>buOnMeet(p),X:p=>buOnRes(p),C:p=>buOnCont(p),E:p=>buOnEnd(p),
  k:p=>{if(B.host&&B.G)buHostKill(p.i,p.v,p.f)},R:p=>{if(B.host&&B.G)buHostRep(p.i,p.b)},T:p=>{if(B.host&&B.G)buHostTask(p.i,p.s)},V:p=>{if(B.host&&B.G&&B.G.st=='meet')B.G.votes[p.i]=p.c}};
 function buCheckStart(){if(!B.host||!B.L||B.st!='lobby'||B.startAt)return;if(B.L.ps.length&&B.L.ps.every(p=>p.r))B.startAt=buNow()+.7}
-function buHostStart(){const L=B.L,hs=L.ps.slice(),N=Math.min(10,Math.max(6,hs.length)),ps=[];hs.forEach(h=>ps.push({id:h.id,n:h.n,bot:false}));for(let i=hs.length;i<N;i++)ps.push({id:'bot'+i,n:BUNM[(i-hs.length)%BUNM.length],bot:true});
+function buHostStart(){const L=B.L,hs=L.ps.slice();if(!L.bots&&hs.length<3){toast('Ohne Bots braucht ihr mindestens 3 Spieler.');L.ps.forEach(p=>p.r=0);B.rdy=0;buL();buUI();return}const N=L.bots?Math.min(10,Math.max(6,hs.length)):hs.length,ps=[];hs.forEach(h=>ps.push({id:h.id,n:h.n,bot:false}));for(let i=hs.length;i<N;i++)ps.push({id:'bot'+i,n:BUNM[(i-hs.length)%BUNM.length],bot:true});
  const idx=ps.map((_,i)=>i).sort(()=>Math.random()-.5),ni=Math.min(L.imp,Math.floor((N-1)/2));idx.slice(0,ni).forEach(i=>ps[i].role='imp');if(L.mech&&N>=5)ps[idx[ni]].role='mech';
  ps.forEach(p=>{p.role=p.role||'crew';p.tk=BUT.map((_,k)=>k).sort(()=>Math.random()-.5).slice(0,4)});const m={t:'s',ps,imp:ni};buSend(m);buBegin(m)}
 function buBegin(m){B.startAt=0;const n=m.ps.length,G={ps:m.ps.map((p,i)=>{const a=i/n*6.283;return{i,id:p.id,n:p.n,col:BUCOL[i%10],bot:p.bot,role:p.role,alive:true,x:800+Math.cos(a)*125,y:500+Math.sin(a)*105,f:1,w:0,vn:-1,tk:p.tk,dn:[],cd:10,path:[],wt:0,goal:null,work:null,look:[0,0],bt:2+Math.random()*4,t:Math.random()*9,seen:buNow()}}),bodies:[],prog:0,total:0,st:'play',t:0,mt:0,votes:{},near:[],msg:'',imp:m.imp};
@@ -2597,7 +2598,7 @@ function buBegin(m){B.startAt=0;const n=m.ps.length,G={ps:m.ps.map((p,i)=>{const
 function buSt(s){B.st=s;B.t=0;buUI()}
 function buToLobby(){B.G=null;B.startAt=0;buPx();if(B.host&&B.L){B.L.ps.forEach(p=>{p.r=0;p.seen=buNow()});buL()}else buJoin();B.rdy=0;buSt('lobby')}
 function buReady(){if(B.st!='lobby'||!B.L)return;const me=B.L.ps.find(p=>p.id==ME.id);if(!me)return;me.r=me.r?0:1;B.rdy=me.r;if(B.host){buL();buCheckStart()}else buSend({t:'r',r:me.r});buUI()}
-function buCfg(imp,mech){if(!B.L)return;const L=B.L;imp=buC(imp,1,3);if(B.host){L.imp=imp;L.mech=mech?1:0;buL()}else buSend({t:'c',imp,mech:mech?1:0});buUI()}
+function buCfg(imp,mech,bots){if(!B.L)return;const L=B.L;imp=buC(imp,1,3);bots=bots?1:0;if(B.host){L.imp=imp;L.mech=mech?1:0;L.bots=bots;buL()}else buSend({t:'c',imp,mech:mech?1:0,bots});buUI()}
 function buEmote(k){B.em[ME.id]={k,t:buNow()};buSend({t:'e',k});const e=$('#buEml');if(e)e.classList.remove('on')}
 function buLeave(){buSend({t:'q'});buClose();go('spiele')}
 // Einladungen
@@ -2673,7 +2674,7 @@ function buKey(e){if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const
 // UI (DOM)
 function buUI(){const s=B.st,L=B.L,sh=(id,on)=>{const e=document.getElementById(id);if(e)e.style.display=on?'':'none'},lob=s=='lobby',gm=s=='play',me=B.G&&B.G.ps[B.mi],inv=gm&&me&&me.vn>=0;
  sh('buTop',lob);sh('buRd',lob);sh('buPl',lob&&L&&L.ps.length<8);sh('buPr',lob&&L&&L.ps.length<8);sh('buEm',lob||gm);sh('buA',gm&&!inv);sh('buVn',inv);const f=$('#cft');if(f)f.classList.toggle('on',gm&&!inv&&!!CZ.touch);
- if(lob&&L){const m=L.ps.find(p=>p.id==ME.id),t=$('#buTop');if(t)t.innerHTML=`<div class="bug"><span>Impostor</span><button onclick="buCfg(${L.imp-1},${L.mech})" aria-label="weniger">−</button><b>${L.imp}</b><button onclick="buCfg(${L.imp+1},${L.mech})" aria-label="mehr">+</button></div><div class="bug"><span>Mechaniker</span><button class="${L.mech?'on':''}" style="width:auto;padding:0 10px" onclick="buCfg(${L.imp},${L.mech?0:1})">${L.mech?'AN':'AUS'}</button></div><div class="bug"><span>Spieler</span><b>${L.ps.length}/8</b></div><div class="bug"><span>Code</span><b>${B.code}</b><button style="width:auto;padding:0 10px" onclick="buCodeUI()">Beitreten</button></div>`;const r=$('#buRdy');if(r){r.classList.toggle('on',!!(m&&m.r));r.textContent=m&&m.r?'BEREIT ✓':'READY'}}}
+ if(lob&&L){const m=L.ps.find(p=>p.id==ME.id),t=$('#buTop');if(t)t.innerHTML=`<div class="bug"><span>Impostor</span><button onclick="buCfg(${L.imp-1},${L.mech},${L.bots})" aria-label="weniger">−</button><b>${L.imp}</b><button onclick="buCfg(${L.imp+1},${L.mech},${L.bots})" aria-label="mehr">+</button></div><div class="bug"><span>Mechaniker</span><button class="${L.mech?'on':''}" style="width:auto;padding:0 10px" onclick="buCfg(${L.imp},${L.mech?0:1},${L.bots})">${L.mech?'AN':'AUS'}</button></div><div class="bug"><span>Bots</span><button class="${L.bots?'on':''}" style="width:auto;padding:0 10px" onclick="buCfg(${L.imp},${L.mech},${L.bots?0:1})">${L.bots?'AN':'AUS'}</button></div><div class="bug"><span>Spieler</span><b>${L.ps.length}/8</b></div><div class="bug"><span>Code</span><b>${B.code}</b><button style="width:auto;padding:0 10px" onclick="buCodeUI()">Beitreten</button></div>`;const r=$('#buRdy');if(r){r.classList.toggle('on',!!(m&&m.r));r.textContent=m&&m.r?'BEREIT ✓':'READY'}}}
 function buMeetUI(){const G=B.G;if(!G||G.st!='meet')return;const me=G.ps[B.mi],rep=G.ps[G.by]||{n:'Jemand'},ok=me.alive;
  buP(`<h2>${G.bi>=0?'Leiche gefunden':'Notfall-Besprechung'}</h2><p class="m">${esc(rep.n)} ${G.bi>=0?'hat eine Leiche gemeldet':'hat den Notfallknopf gedrückt'}. Wer ist verdächtig?</p><p class="m" id="buMt"></p><div class="sv" style="flex-direction:column;align-items:stretch">${G.ps.map(p=>p.alive?`<button class="btn ${B.hv===p.i?'o':'g'}" ${ok?`onclick="buVote(${p.i})"`:'disabled'}><span class="sdot" style="background:${p.col}"></span>${esc(p.n)}${p.i==B.mi?' (Du)':''}<span class="vd" id="vd${p.i}"></span></button>`:`<button class="btn g" disabled style="opacity:.4"><span class="sdot" style="background:${p.col}"></span>${esc(p.n)} †</button>`).join('')}<button class="btn ${B.hv===-1?'o':'g'}" ${ok?'onclick="buVote(-1)"':'disabled'}>Überspringen</button></div>${ok?'':'<p class="m">Du bist raus und siehst zu.</p>'}`)}
 function buResUI(){const G=B.G,r=G.res,nm_=i=>i<0?'Überspringen':G.ps[i].n;const rows=Object.entries(r.cn).map(([k,n])=>`${k=='s'?'Überspringen':esc(G.ps[k].n)}: ${n}`).join(' · ');buP(`<h2>Ergebnis</h2><p style="font-weight:700">${esc(r.tx)}</p><p class="m">${rows}</p>`)}
