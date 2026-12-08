@@ -812,8 +812,9 @@ const ROLEN={admin:'Admin',moderator:'Moderator',schueler:'Schüler',gesperrt:'G
 const TY={book:{n:'Schulbücher',s:'Alle Schulbücher online',one:'Neues Buch'},stoff:{n:'Stoff',s:'Zusammenfassungen und Material',one:'Neuer Stoff'},notes:{n:'Mitschriften',s:'Arbeitsblätter, Tafelbilder und Notizen, nach Datum sortiert',one:'Neues Material'},all:{n:'Suche'}};
 
 /* ===== Version und Neuerungen: bei jedem Update VERSION erhöhen und oben einen Eintrag in CHANGELOG ergänzen ===== */
-const VERSION='2026-12-05.1';
+const VERSION='2026-12-08.1';
 const CHANGELOG=[
+ {v:'2026-12-08.1',t:'Banana-Us: Beitreten repariert, Einladung per Link',items:['Beitreten mit dem 4-stelligen Code funktioniert wieder. Vorher brach die Suche sofort mit „Lobby nicht gefunden“ ab.','Neu: Im Einladungsfenster (Plus-Knopf) kopierst du einen Link. Wer darauf tippt, landet direkt in deiner Lobby.','Einladungen im Chat enthalten jetzt diesen Link. Ein Tipp darauf genügt, auch wenn die Seite noch nicht offen war.']},
  {v:'2026-12-05.1',t:'Banana-Us: das große Update',items:['Das Spiel heißt jetzt Banana-Us und hat ein Raumschiff als Karte mit Reaktor, Triebwerken, Medizin, Schilden, Elektrik, Lager, Navigation und der Kantine mit dem großen roten Besprechungsknopf.','Neu: Intro mit Rakete und Rauch, eine Lobby im All mit Plattform, Freunde einladen über die Plus-Knöpfe, Emotes, Impostor-Anzahl einstellen und der große READY-Knopf. Wenn alle bereit sind, startet das Spiel mit Ladebild und Rollenanzeige.','Rollen: Crew (blau), Impostor (rot) und Mechaniker (grün). Impostor und Mechaniker können durch die Lüftung krabbeln.','Lebendigere Bananen: sie blinzeln, schauen umher und atmen. Fehlende Spieler werden mit Bots aufgefüllt.']},
  {v:'2026-12-04.1',t:'Neues Spiel: Bananen-Verdacht',items:['Ein Social-Deduction-Spiel auf einem Raumschiff, mit selbstgezeichneten Bananen (keine Emojis). Du bist Crew oder Impostor, erledigst Aufgaben, meldest Leichen und stimmst in der Besprechung ab.','Das ist eine erste Testversion mit fünf Bots. Du findest es unter Spiele.']},
  {v:'2026-11-30.1',t:'Weihnachts-Update 🎄 und viele Neuerungen',items:['Weihnachten: STUDIQ ist komplett dekoriert, mit Schnee, Lichterkette, Kugeln, Weihnachtsmützen, Geschenken, Zuckerstangen, Rentieren und einem Countdown bis Heiligabend. In den Einstellungen unter Darstellung stellst du alles wieder auf normal.','Im Shop gibt es einen Weihnachts-Bereich mit Rentier-Geweih, Weihnachtsmütze, Kranz, Lichterkette, Themes, Schachbrettern und Titeln (dafür update22.sql in Supabase ausführen).','Kalender: Du kannst jetzt Hausaufgaben, HÜs, Abgaben und Klausuren eintragen. Bei allen kannst du Bücher und Stoff aus STUDIQ markieren, bei Klausuren und Hausaufgaben auch mit Bild. Bilder lassen sich vor dem Speichern drehen und zuschneiden.','Stundenplan: Mit allen Uhrzeiten. Die aktuelle Stunde ist markiert und ändert sich von selbst. Mit dem kleinen T in einem Feld trägst du eine Tutorenstunde ein, die hat eine eigene Farbe.','Hinweise erscheinen jetzt wie eine Benachrichtigung oben in der App, schon nach ein bis zwei Sekunden und ohne Neuladen.','Bücher können für mehrere Klassen eingestellt werden, zum Beispiel Bio für 11, 12 und 13. Beim Buch kannst du direkt eine Seite aufschlagen, zum Beispiel Seite 210. Im Buch werden die Seiten auf A4 zugeschnitten, ohne Lücke dazwischen.','Foto-Editor: Hochgeladene Seiten kannst du drehen, ausrichten und zuschneiden.']},
@@ -874,6 +875,13 @@ function showSplash(force){
 /* ===== Zustand ===== */
 let DB=[],ME=null,ready=false,PROF=[],FRS=[],SCH=[],PL={plan:{},pc:{},tut:{}},A={q:'',fr:0},am='in',MSG=[],MSGu=null,lastN=-1,chT=0;
 let cur,pi=0,V='home',P={},H=[],st='Konto';
+/* ===== Einladungslink: ?join=CODE öffnet direkt die Banana-Us-Lobby ===== */
+let PJ=(()=>{try{const u=new URL(location.href),c=(u.searchParams.get('join')||'').toUpperCase();if(/^[A-Z]{4}$/.test(c)){u.searchParams.delete('join');history.replaceState(null,'',u.pathname+u.search+u.hash);return c}}catch(e){}return null})();
+function buDeep(){if(!PJ||!ME||ME.role=='gesperrt')return;const c=PJ;PJ=null;setTimeout(()=>{H=[];go('sus',{code:c},0)},500)}
+const buUrl=()=>location.href.split(/[?#]/)[0]+'?join='+B.code;
+function buCopy(){const t=buUrl(),ok=()=>toast('Link kopiert.'),fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();document.execCommand('copy');a.remove();ok()}catch(e){toast(t)}};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}}
+function buLinkGo(c){c=String(c).toUpperCase();if(V=='sus'&&B.c){if(B.code!=c){buPx();buNewLobby(c)}}else go('sus',{code:c});return false}
+const msgTx=s=>esc(s).replace(/(https?:\/\/[^\s]*?\?join=([A-Za-z]{4}))(?![A-Za-z0-9])/g,(m,u,c)=>`<a href="${u}" onclick="return buLinkGo('${c.toUpperCase()}')">🍌 Banana-Us beitreten (${c.toUpperCase()})</a>`);
 let REQS=null,BREQ;
 let UNR={},NMSG=[],nT=0,knownM=null,knownR=null,AG=[],knownG=null,pSig='';
 let DK=null,DKc={},DKr={},DQ='',REV=false,GR=null,GM='note',L=null,SOC={},IMGU={},TT=null,GAMES=null;
@@ -925,7 +933,7 @@ async function boot(){
   if(!me){ME=null;toast('Dein Profil wurde nicht gefunden. Läuft das SQL-Skript?');return}
   ME=me;MYCRE=session.user.created_at||null;
   await Promise.all([loadProfiles(),loadSchools(),loadFr(),loadPlan(),ME.role=='gesperrt'?0:loadItems(),loadBk()]);
- }finally{ready=true;render();if(ME){showSplash();startNotif()}}
+ }finally{ready=true;render();if(ME){showSplash();startNotif();buDeep()}}
 }
 
 /* ===== Anmeldung ===== */
@@ -1068,7 +1076,7 @@ onkeydown=e=>{
 
 /* ===== Chat ===== */
 const fdt=d=>new Date(d).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-function drawMsgs(force){const m=$('#ms');if(!m)return;const key=MSG.length+(MSG.at(-1)?.id||'');if(!force&&key==lastN)return;lastN=key;m.innerHTML=MSG.length?MSG.map(x=>`<div class="msg ${x.sender==ME.id?'me':''}"><small>${esc(x.sender==ME.id?'Ich':dn(byId(x.sender)))} · ${fdt(x.created_at)}</small>${x.image_path&&IMGU[x.image_path]?`<a href="${IMGU[x.image_path]}" target="_blank" rel="noopener"><img class="mi" src="${IMGU[x.image_path]}" alt="Bild"></a>`:''}${x.item_id?itemLink(x.item_id):esc(x.body)}</div>`).join(''):'<p class="m">Noch keine Nachrichten. Schreib die erste.</p>';m.scrollTop=1e5}
+function drawMsgs(force){const m=$('#ms');if(!m)return;const key=MSG.length+(MSG.at(-1)?.id||'');if(!force&&key==lastN)return;lastN=key;m.innerHTML=MSG.length?MSG.map(x=>`<div class="msg ${x.sender==ME.id?'me':''}"><small>${esc(x.sender==ME.id?'Ich':dn(byId(x.sender)))} · ${fdt(x.created_at)}</small>${x.image_path&&IMGU[x.image_path]?`<a href="${IMGU[x.image_path]}" target="_blank" rel="noopener"><img class="mi" src="${IMGU[x.image_path]}" alt="Bild"></a>`:''}${x.item_id?itemLink(x.item_id):msgTx(x.body)}</div>`).join(''):'<p class="m">Noch keine Nachrichten. Schreib die erste.</p>';m.scrollTop=1e5}
 async function loadMsgs(){const u=P.u;if(!u||V!='chat'||!$('#ms'))return;const{data,error}=await sb.from('messages').select('*').or(`and(sender.eq.${ME.id},recipient.eq.${u}),and(sender.eq.${u},recipient.eq.${ME.id})`).order('created_at',{ascending:false}).limit(200);if(error||P.u!=u)return;MSG=data.reverse();await signImgs(MSG);if(P.u!=u)return;const lt=MSG.at(-1)?.created_at;if(lt&&Date.parse(lt)>Date.parse(seenAt(u)))markRead(u,lt);drawMsgs()}
 const chatInit=()=>{if(!P.u)return;if(MSGu!=P.u){MSG=[];MSGu=P.u;lastN=-1;IMGU={}}drawMsgs(true);loadMsgs();chT=setInterval(loadMsgs,2000)};
 async function snd(){const i=$('#mi'),b=i.value.trim();if(!b)return;i.value='';const{error}=await sb.from('messages').insert({recipient:P.u,body:b});if(error){i.value=b;return toast('Die Nachricht konnte nicht gesendet werden.')}await loadMsgs()}
@@ -2566,7 +2574,7 @@ function buOpen(){buClose();B.ok=0;try{B.ch=sb.channel('bus-'+B.code).on('broadc
 function buJoin(){B.jt=buNow();buSend({t:'j',n:nm(ME.id)})}
 function buRx(p){if(!p||p.f==ME.id)return;const h=BUHD[p.t];if(h)h(p)}
 function buL(){if(!B.host||!B.L)return;buSend({t:'L',L:{ps:B.L.ps.map(p=>({id:p.id,n:p.n,r:p.r})),imp:B.L.imp,mech:B.L.mech}})}
-function buNewLobby(code){buClose();B.host=!code;B.code=code||buCode();B.joined=B.host;B.lt=buNow();B.L=B.host?{ps:[{id:ME.id,n:nm(ME.id),r:0,seen:buNow()}],imp:1,mech:1}:null;buOpen();buUI()}
+function buNewLobby(code){buClose();B.host=!code;B.code=code||buCode();B.joined=B.host;B.lt=buNow();B.jt0=buNow();B.L=B.host?{ps:[{id:ME.id,n:nm(ME.id),r:0,seen:buNow()}],imp:1,mech:1}:null;buOpen();buUI()}
 const BUHD={
  j:p=>{if(!B.host||!B.L)return;if(B.st!='lobby'&&B.st!='intro'){buSend({t:'no',to:p.f});return}const L=B.L;let x=L.ps.find(q=>q.id==p.f);if(!x){if(L.ps.length>=8)return;L.ps.push({id:p.f,n:p.n||'Banane',r:0,seen:buNow()})}else{x.seen=buNow();x.n=p.n||x.n}buL()},
  h:p=>{if(!B.host||!B.L)return;const x=B.L.ps.find(q=>q.id==p.f);if(x)x.seen=buNow()},
@@ -2593,11 +2601,11 @@ function buCfg(imp,mech){if(!B.L)return;const L=B.L;imp=buC(imp,1,3);if(B.host){
 function buEmote(k){B.em[ME.id]={k,t:buNow()};buSend({t:'e',k});const e=$('#buEml');if(e)e.classList.remove('on')}
 function buLeave(){buSend({t:'q'});buClose();go('spiele')}
 // Einladungen
-function buInvUI(){if(!B.L)return;const ids=frs().friends;buP(`<h2>Freunde einladen</h2><p class="m">Lobby-Code: <b style="letter-spacing:3px;font-size:20px">${B.code}</b></p><div class="sv" style="flex-direction:column;align-items:stretch">${ids.length?ids.map(id=>{const p=byId(id);return`<button class="btn g" id="bi${id}" onclick="buInv('${id}')">${esc(dn(p))}<span style="float:right">Einladen</span></button>`}).join(''):'<p class="m">Du hast noch keine Freunde. Teile den Code.</p>'}</div><p><button class="btn g" onclick="buPx()">Schließen</button></p>`)}
-function buInv(id){try{const ch=sb.channel('bui-'+id);ch.subscribe(s=>{if(s=='SUBSCRIBED'){ch.send({type:'broadcast',event:'inv',payload:{c:B.code,n:nm(ME.id),f:ME.id}});setTimeout(()=>{try{sb.removeChannel(ch)}catch(e){}},1500)}});sb.from('messages').insert({recipient:id,body:'Einladung zu Banana-Us 🍌 Code: '+B.code+' (Spiele, dann Banana-Us, dann Code eingeben)'}).then(()=>{})}catch(e){}const b=$('#bi'+id);if(b){b.disabled=true;b.lastChild.textContent='Eingeladen ✓'}}
+function buInvUI(){if(!B.L)return;const ids=frs().friends;buP(`<h2>Freunde einladen</h2><p class="m">Lobby-Code: <b style="letter-spacing:3px;font-size:20px">${B.code}</b></p><p><button class="btn o" onclick="buCopy()">Einladungslink kopieren</button></p><div class="sv" style="flex-direction:column;align-items:stretch">${ids.length?ids.map(id=>{const p=byId(id);return`<button class="btn g" id="bi${id}" onclick="buInv('${id}')">${esc(dn(p))}<span style="float:right">Einladen</span></button>`}).join(''):'<p class="m">Du hast noch keine Freunde. Teile den Code oder den Link.</p>'}</div><p><button class="btn g" onclick="buPx()">Schließen</button></p>`)}
+function buInv(id){try{const ch=sb.channel('bui-'+id);ch.subscribe(s=>{if(s=='SUBSCRIBED'){ch.send({type:'broadcast',event:'inv',payload:{c:B.code,n:nm(ME.id),f:ME.id}});setTimeout(()=>{try{sb.removeChannel(ch)}catch(e){}},1500)}});sb.from('messages').insert({recipient:id,body:'Einladung zu Banana-Us 🍌 Code: '+B.code+'. Direkt beitreten: '+buUrl()}).then(()=>{})}catch(e){}const b=$('#bi'+id);if(b){b.disabled=true;b.lastChild.textContent='Eingeladen ✓'}}
 let BUI=null;function buInvListen(){if(BUI){try{sb.removeChannel(BUI)}catch(e){}BUI=null}if(!ME)return;try{BUI=sb.channel('bui-'+ME.id).on('broadcast',{event:'inv'},m=>{const p=m.payload||{};if(p.f==ME.id)return;banner(p.n+' lädt dich zu Banana-Us ein','Tippe zum Beitreten',()=>go('sus',{code:p.c}))}).subscribe()}catch(e){}}
 function buCodeUI(){buP(`<h2>Lobby beitreten</h2><p class="m">Gib den 4-stelligen Code ein.</p><input id="buCi" maxlength="4" style="text-transform:uppercase;text-align:center;font-size:26px;letter-spacing:6px;max-width:200px" autocomplete="off"><p><button class="btn o" onclick="buCodeGo()">Beitreten</button> <button class="btn g" onclick="buPx()">Abbrechen</button></p>`);setTimeout(()=>{const i=$('#buCi');if(i)i.focus()},50)}
-function buCodeGo(){const i=$('#buCi'),c=(i&&i.value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!=4)return toast('Der Code hat 4 Buchstaben.');buPx();if(B.L&&B.L.ps.length>1)buSend({t:'q'});buNewLobby(c);B.joinT=buNow()}
+function buCodeGo(){const i=$('#buCi'),c=(i&&i.value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!=4)return toast('Der Code hat 4 Buchstaben.');buPx();if(B.L&&B.L.ps.length>1)buSend({t:'q'});buNewLobby(c)}
 function buP(h){const p=$('#cpanel');if(!p)return;p.style.display='grid';p.innerHTML=`<div class="czp" style="text-align:center;max-width:460px;width:92%;max-height:92%;overflow:auto">${h}</div>`;B.ui=1}
 function buPx(){const p=$('#cpanel');if(p){p.style.display='none';p.innerHTML=''}B.ui=0}
 
@@ -3456,7 +3464,7 @@ async function gDel(id){
  await loadGroups();toast('Gruppe gelöscht.');go('gruppen',{},1)
 }
 const itemLink=id=>{const x=DB.find(i=>i.id==id);return x?`<a href="#" onclick="go('view',{id:'${x.id}'});return false">📎 ${esc(x.title)}<small>${esc(TY[x.type].n)}, ${esc(x.fach)}, ${stuTxt(x)}</small></a>`:'<span class="m">Dieser Stoff ist nicht mehr da.</span>'};
-function gDraw(){const m=$('#ms');if(!m)return;m.innerHTML=GMS.length?GMS.map(x=>`<div class="msg ${x.sender==ME.id?'me':''}"><small>${esc(x.sender==ME.id?'Ich':nm(x.sender))} · ${fdt(x.created_at)}</small>${x.item_id?itemLink(x.item_id):esc(x.body)}</div>`).join(''):'<p class="m">Noch keine Nachrichten. Schreib die erste.</p>';m.scrollTop=1e5}
+function gDraw(){const m=$('#ms');if(!m)return;m.innerHTML=GMS.length?GMS.map(x=>`<div class="msg ${x.sender==ME.id?'me':''}"><small>${esc(x.sender==ME.id?'Ich':nm(x.sender))} · ${fdt(x.created_at)}</small>${x.item_id?itemLink(x.item_id):msgTx(x.body)}</div>`).join(''):'<p class="m">Noch keine Nachrichten. Schreib die erste.</p>';m.scrollTop=1e5}
 async function gLoad(){
  const id=P.g;if(V!='gruppe'||!$('#ms'))return;
  const{data,error}=await sb.from('chat_group_messages').select('*').eq('group_id',id).order('created_at',{ascending:false}).limit(200);
