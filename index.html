@@ -4196,7 +4196,7 @@ ${BKS.err?`<div class="card" style="max-width:none"><p style="margin:0">${esc(bk
 <label>Stop-Loss (Preis, optional)</label><input id="bksl" inputmode="decimal" value="${esc(String(f.sl))}" oninput="BKS.f.sl=this.value;bksDraw()">
 <label>Take-Profit (Preis, optional)</label><input id="bktp" inputmode="decimal" value="${esc(String(f.tp))}" oninput="BKS.f.tp=this.value;bksDraw()">
 <p style="margin:16px 0 0;display:flex;gap:8px"><button class="btn o" onclick="bksOpen('long')" style="background:${bksG};border-color:${bksG}">Long (steigt)</button><button class="btn o" onclick="bksOpen('short')" style="background:${bksR};border-color:${bksR}">Short (fällt)</button></p>
-<p class="m" style="font-size:13px;margin:10px 0 0">Bei einem Hebel zählt dein Gewinn und Verlust mehrfach. Verlierst du fast den ganzen Einsatz, wird die Position automatisch liquidiert. Du kannst bis zu 5 Positionen offen haben.</p></div>
+<p class="m" style="font-size:13px;margin:10px 0 0">Pro Handel fällt eine Gebühr von 0,2 % an. Gewinne werden aus den Verlusten und Gebühren der anderen bezahlt, deshalb kann der Gewinn kleiner ausfallen, wenn der Topf leer ist. Bei einem Hebel zählt dein Gewinn und Verlust mehrfach. Verlierst du fast den ganzen Einsatz, wird die Position automatisch liquidiert. Du kannst bis zu 5 Positionen offen haben.</p></div>
 <div class="card" style="max-width:none"><h3 style="margin-top:0">Deine Positionen</h3><div id="bkpos"></div></div>
 <div class="card" style="max-width:none"><h3 style="margin-top:0">Beste Händler der Woche</h3><div id="bkld" class="m">Lädt …</div></div>`}
 function bksSync(){const a=$('#bkst'),b=$('#bksl'),c=$('#bktp');if(a)BKS.f.stake=a.value;if(b)BKS.f.sl=b.value;if(c)BKS.f.tp=c.value}
