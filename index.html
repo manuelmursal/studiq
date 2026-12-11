@@ -4549,7 +4549,7 @@ function clubBuild(){const th=THREE,S=CLUB.S=new th.Scene();S.background=new th.
   const fr=BX(2.05,.06,2.05,Ph(0x3a2412,50),0,.86,0,g),bm=new th.MeshPhongMaterial({shininess:70}),bd=add(new th.PlaneGeometry(1.9,1.9),bm,0,.895,0,g);bd.rotation.x=-Math.PI/2;
   const pg=new th.Group();pg.position.set(0,.9,0);g.add(pg);
   const cv=document.createElement('canvas');cv.width=320;cv.height=90;const tx=new th.CanvasTexture(cv),sp=new th.Sprite(new th.SpriteMaterial({map:tx,depthTest:false,transparent:true}));sp.scale.set(2.2,.62,1);sp.position.set(0,1.7,0);sp.renderOrder=4;g.add(sp);
-  CLUB.T[k]={k,x:p.x,z:p.z,g,bm,fr,pg,sg:{cv,tx},p:[null,null],gm:null,sk:null,bd:'',first:null};CLUB.col.push([p.x,p.z,1.55])});
+  CLUB.T[k]={k,x:p.x,z:p.z,g:null,bm,fr,pg,sg:{cv,tx},p:[null,null],gm:null,sk:null,bd:'',first:null};CLUB.col.push([p.x,p.z,1.55])});
  // Laternen, Lichterketten
  safe(()=>{const lm=new th.MeshBasicMaterial({color:0xffc27a});[[-8,-1],[8,-1],[0,-7],[-8,7],[8,7]].forEach(p=>{const g=new th.Group();g.position.set(p[0],3.2,p[1]);S.add(g);CY(.01,.01,1,dk,0,.9,0,4,g);const b=CY(.34,.3,.62,lm,0,0,0,16,g);BX(.7,.05,.7,dk,0,.34,0,g);BX(.7,.05,.7,dk,0,-.34,0,g);CLUB.sway.push(g)});
   const bm=new th.MeshBasicMaterial({color:0xffe2a0});for(let r=0;r<3;r++)for(let i=0;i<34;i++){const x=-13+i*.8,z=-9+r*9,b=add(new th.SphereGeometry(.07,6,6),bm,x,3.95-Math.sin(i*Math.PI/6)*.14,z);CLUB.sl.push(b)}})
