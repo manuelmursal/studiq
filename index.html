@@ -959,8 +959,9 @@ const ROLEN={admin:'Admin',moderator:'Moderator',schueler:'Schüler',gesperrt:'G
 const TY={book:{n:'Schulbücher',s:'Alle Schulbücher online',one:'Neues Buch'},stoff:{n:'Stoff',s:'Zusammenfassungen und Material',one:'Neuer Stoff'},notes:{n:'Mitschriften',s:'Arbeitsblätter, Tafelbilder und Notizen, nach Datum sortiert',one:'Neues Material'},all:{n:'Suche'}};
 
 /* ===== Version und Neuerungen: bei jedem Update VERSION erhöhen und oben einen Eintrag in CHANGELOG ergänzen ===== */
-const VERSION='2026-12-15.1';
+const VERSION='2026-12-15.2';
 const CHANGELOG=[
+ {v:'2026-12-15.2',t:'Gelesen gilt auf allen Geräten',items:['Chats und Nachrichten, die du auf einem Gerät gelesen hast, gelten jetzt auch auf deinen anderen Geräten als gelesen. Vorher wurde das nur auf dem Gerät gemerkt, auf dem du sie geöffnet hast. Es läuft über den Lesestatus aus update36_chat_gruppen.sql, du musst nichts Neues ausführen.']},
  {v:'2026-12-15.1',t:'Chat: gelesen und ungelesen, Gruppenprofil, Billard',items:['Der Chat ist wie WhatsApp aufgebaut: Die letzten Chats stehen oben mit Profilbild, Name, letzter Nachricht und Uhrzeit, dazu orange Zahl für Ungelesenes. Filter für Alle, Ungelesen und Gruppen. Im Verlauf gibt es eine Linie „Ungelesen“. Bei deinen Nachrichten zeigt ✓ grau gesendet und zwei orange Haken ✓✓ gelesen, in Gruppen steht „Gelesen von …“. Dafür update36_chat_gruppen.sql in Supabase ausführen.','Gruppen haben ein Profil mit Bild, Beschreibung und Mitgliedern. Du kannst es ansehen, ohne beizutreten. Der Besitzer kann Mitglieder entfernen und den Besitz übergeben, und du kannst Freunde in öffentliche Gruppen einladen.','Einladungen zu Spielen und Gruppen erscheinen als Karte mit Bild. Ein Tipp darauf bringt dich direkt hinein.','Admincenter: Unter „Spiele freigeben“ legen Admins fest, welche Spiele Moderatoren und Schüler spielen dürfen. Gesperrte Spiele zeigen, dass sie momentan nicht verfügbar sind. Dafür update37_spiele_freigabe.sql in Supabase ausführen.','Hausaufgaben: Du kannst nur die Hausaufgaben deiner eingetragenen Kurse öffnen, die anderen sind grau. Admins und Moderatoren sehen alle.','Neu: Billard (8-Ball) gegen den Computer, zu zweit oder online. Basnapa hat jetzt einen Editor mit Text, Stickern, Zeichnen und Filtern, dazu Highlights (update35_highlights.sql).']},
  {v:'2026-12-11.1',t:'Kalender: Datum repariert, Bilder in Kommentaren',items:['Beim Zeitraum markieren ließ sich das Jahr nicht mehr eintippen, es blieb bei 0002. Das ist behoben, es gelten jetzt die Jahre 2000 bis 2100.','Kommentare zu Einträgen, zum Beispiel bei einer Abgabe, können jetzt ein Bild enthalten. Tippe auf 📷 neben dem Kommentarfeld.']},
  {v:'2026-12-10.2',t:'Noten: EPO, HÜ und eigene Berechnung',items:['Bei jeder Note wählst du jetzt die Art: Arbeit / Klausur, Epochal / Mündlich oder Sonstiges. Die Art kannst du später in der Liste ändern.','Neu: „So wird gerechnet“. Du bestimmst mit Prozentzahlen, wie viel jede Art zählt, zum Beispiel Klausur 60 % und Epochal / Mündlich 40 %. Der Durchschnitt und die Fach-Balken richten sich danach.','Admins und Moderatoren legen im neuen Noteneditor für jeden Jahrgang den Standard fest. Du kannst den Standard deines Jahrgangs nutzen oder selbst rechnen. Dafür update34_noten.sql in Supabase ausführen.']},
@@ -1235,6 +1236,20 @@ async function loadMsgs(){const u=P.u;if(!u||V!='chat'||!$('#ms'))return;const{d
 const chatInit=()=>{if(!P.u){convInit();return}if(CHU._u!=P.u||Date.now()-(CHU._ts||0)>6000){CHU[P.u]=seenAt(P.u);CHU._u=P.u}if(MSGu!=P.u){MSG=[];MSGu=P.u;lastN=-1;IMGU={}}drawMsgs(true);loadMsgs();chT=setInterval(loadMsgs,2000)};
 async function snd(){const i=$('#mi'),b=i.value.trim();if(!b)return;i.value='';const{error}=await sb.from('messages').insert({recipient:P.u,body:b});if(error){i.value=b;return toast('Die Nachricht konnte nicht gesendet werden.')}await loadMsgs()}
 /* ===== Benachrichtigungen ===== */
+/* Gelesen-Stand geräteübergreifend: holt den eigenen Lesestatus vom Server (chat_reads, key u:<Person> oder g:<Gruppe>) */
+let NSP=0,NST=0;
+async function nsPull(force){
+ if(!ME||CHR_OK===false||NSP||(!force&&Date.now()-NST<3000))return;NSP=1;NST=Date.now();
+ try{const{data,error}=await sb.from('chat_reads').select('key,read_at').eq('user_id',ME.id);
+  if(error){if(/chat_reads|schema cache|does not exist/i.test(error.message||''))CHR_OK=false;return}
+  const n=nsBase(),srv={};let ch=0;
+  (data||[]).forEach(r=>{const id=String(r.key).startsWith('u:')?String(r.key).slice(2):String(r.key).startsWith('g:')?r.key:null;if(!id||!r.read_at)return;srv[id]=r.read_at;
+   if(!n[id]||Date.parse(r.read_at)>Date.parse(n[id])){n[id]=r.read_at;ch=1}});
+  if(ch){sv('ns',S.ns);calcUnr();updBadge();if(V=='notif'||(V=='chat'&&!P.u)||V=='dash')render()}
+  if(!document.hidden)Object.keys(n).filter(k=>k!='_b'&&n[k]&&(!srv[k]||Date.parse(n[k])>Date.parse(srv[k]))).slice(0,40).forEach(k=>chRead(k.startsWith('g:')?k:'u:'+k,n[k]))
+ }catch(e){console.warn(e)}finally{NSP=0}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ME)nsPull(1)});
 const nsBase=()=>{const all=S.ns=S.ns||{};if(!all[ME.id]){all[ME.id]={_b:new Date().toISOString()};sv('ns',all)}return all[ME.id]};
 const seenAt=id=>{const n=nsBase();return n[id]||n._b};
 function markRead(id,ts){const n=nsBase();n[id]=ts||new Date().toISOString();sv('ns',S.ns);calcUnr();updBadge()}
@@ -1247,6 +1262,7 @@ async function pollNotif(){
  await pollRole().catch(()=>{});
  if(!ME||ME.role=='gesperrt')return;
  cfgLoad().catch(()=>{});
+ await nsPull();
  const[{data},,gm,cm]=await Promise.all([sb.from('messages').select('id,sender,body,created_at,image_path').eq('recipient',ME.id).order('created_at',{ascending:false}).limit(100),loadFr(),sb.from('ttt_games').select('id,x,o,turn,updated_at').is('result',null),sb.from('chess_games').select('id,w,b,turn,updated_at').is('result',null)]);
  if(!data)return;
  NMSG=data;
@@ -5260,7 +5276,7 @@ async function convLoad(force){if(!ME||CONV.busy||(!force&&Date.now()-CONV.t<800
  try{const[a,b,c]=await Promise.all([sb.from('messages').select('*').or(`sender.eq.${ME.id},recipient.eq.${ME.id}`).order('created_at',{ascending:false}).limit(400),
    CHR_OK===false?Promise.resolve({data:[]}):sb.from('chat_reads').select('user_id,read_at').eq('key','u:'+ME.id),
    CHR_OK===false?Promise.resolve({data:[]}):sb.from('chat_reads').select('user_id,key,read_at').like('key','g:%')]);
-  await pollGrpNew();if(!a.error)CONV.msgs=a.data||[];
+  await nsPull();await pollGrpNew();if(!a.error)CONV.msgs=a.data||[];
   CONV.reads={};(b.data||[]).forEach(r=>CONV.reads[r.user_id]=r.read_at);CONV.greads={};(c.data||[]).forEach(r=>{const g=r.key.slice(2);(CONV.greads[g]=CONV.greads[g]||[]).push(r)});
   if(b.error||c.error){if(CHR_OK===null)CHR_OK=false}else if(CHR_OK===null)CHR_OK=true;
   CONV.loaded=1;CONV.t=Date.now();calcUnr()}catch(e){console.error(e)}
